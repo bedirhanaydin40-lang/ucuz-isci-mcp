@@ -15,10 +15,14 @@ Model degistirmek: <SAGLAYICI>_MODEL (or. GROQ_MODEL=llama-3.3-70b-versatile)
 Basit is kurali: toplam dosya ISCI_MIN_KARAKTER'den (varsayilan 6000 ~ 1500 token) kucukse
 isci cagrilmaz; gidis-donus maliyeti kazanci yer. Claude dosyayi kendisi okumali.
 
+Medya (ses/video): medya_analiz araci SADECE Gemini kullanir (GEMINI_API_KEY). Buyuk dosyalar
+ffmpeg ile kucultulur (360p, 2 fps, mono ses); istenirse baslangic/bitis araligi kesilir.
+Model: GEMINI_MEDYA_MODEL (varsayilan gemini-3.5-flash-lite).
+
 Claude Code'a ekleme:
   claude mcp add ucuz-isci -e GROQ_API_KEY=... -e GEMINI_API_KEY=... -- python3 /yol/ucuz_isci_mcp.py
 """
-import json, os, sys, urllib.request, urllib.error, glob
+import json, os, sys, urllib.request, urllib.error, glob, base64, subprocess, tempfile, shutil
 
 E = os.environ.get
 CF_ACC = E("CLOUDFLARE_ACCOUNT_ID", "")
@@ -118,6 +122,88 @@ def read_files(patterns):
     return "\n\n".join(parts), total
 
 
+# ---------------- medya (ses/video) -> sadece Gemini ----------------
+VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v"}
+SES_EXT = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac", ".opus"}
+MEDYA_LIMIT = 18 * 1024 * 1024  # satir ici istek siniri (~20MB) icin pay
+
+SYSTEM_MEDYA = ("Sen bir video/ses kurgu asistanisin. Soruyu verilen medyaya gore cevapla. "
+                "Mumkunse zaman damgasi ver (mm:ss). Duymadigini/gormedigini uydurma. Kisa ve net yaz.")
+
+
+def _ffmpeg(args):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"] + args,
+                       capture_output=True, text=True, timeout=600)
+    if r.returncode != 0:
+        raise RuntimeError("ffmpeg: " + r.stderr[-400:])
+
+
+def _hazirla(yol, tur, bas, bit, tmp):
+    """Gerekirse kes/kucult. (dosya_yolu, format) dondurur."""
+    ext = os.path.splitext(yol)[1].lower()
+    aralik = (["-ss", str(bas)] if bas else []) + (["-to", str(bit)] if bit else [])
+    if tur == "video":
+        if ext == ".mp4" and not aralik and os.path.getsize(yol) <= MEDYA_LIMIT:
+            return yol, "mp4"
+        out = os.path.join(tmp, "v.mp4")
+        _ffmpeg(aralik + ["-i", yol, "-vf", "scale=-2:360,fps=2", "-c:v", "libx264", "-preset", "veryfast",
+                          "-crf", "32", "-c:a", "aac", "-b:a", "48k", "-ac", "1", out])
+        return out, "mp4"
+    if ext in (".mp3", ".wav") and not aralik and os.path.getsize(yol) <= MEDYA_LIMIT:
+        return yol, ext[1:]
+    out = os.path.join(tmp, "a.mp3")
+    _ffmpeg(aralik + ["-i", yol, "-vn", "-ac", "1", "-b:a", "48k", out])
+    return out, "mp3"
+
+
+def medya_analiz(args):
+    key = E("GEMINI_API_KEY", "")
+    if not key:
+        return "ISCI HATASI: medya icin GEMINI_API_KEY gerekli."
+    yol = os.path.expanduser(args.get("dosya", ""))
+    if not os.path.isfile(yol):
+        return "ISCI HATASI: dosya yok: " + yol
+    ext = os.path.splitext(yol)[1].lower()
+    tur = args.get("tur") or ("video" if ext in VIDEO_EXT else "ses" if ext in SES_EXT else "")
+    if tur not in ("video", "ses"):
+        return "ISCI HATASI: desteklenmeyen uzanti %s (tur='video' ya da 'ses' ver)" % ext
+    tmp = tempfile.mkdtemp(prefix="isci_medya_")
+    try:
+        dosya, fmt = _hazirla(yol, tur, args.get("baslangic"), args.get("bitis"), tmp)
+        boyut = os.path.getsize(dosya)
+        if boyut > MEDYA_LIMIT:
+            return ("ISCI HATASI: kucultulmus dosya bile %.1f MB (> 18 MB). baslangic/bitis ile parca parca "
+                    "gonder (or. 0-300, 300-600 saniye)." % (boyut / 1048576))
+        b64 = base64.b64encode(open(dosya, "rb").read()).decode()
+        if tur == "video":
+            parca = {"type": "image_url", "image_url": {"url": "data:video/mp4;base64," + b64}}
+        else:
+            parca = {"type": "input_audio", "input_audio": {"data": b64, "format": fmt}}
+        base = SAGLAYICILAR["gemini"][0]
+        model = E("GEMINI_MEDYA_MODEL", "gemini-3.5-flash-lite")
+        body = json.dumps({"model": model, "max_tokens": 4000, "messages": [
+            {"role": "system", "content": SYSTEM_MEDYA},
+            {"role": "user", "content": [{"type": "text", "text": args.get("soru", "Ne oluyor?")}, parca]}]}).encode()
+        req = urllib.request.Request(base + "/chat/completions", data=body, method="POST", headers={
+            "Content-Type": "application/json", "User-Agent": "ucuz-isci-mcp/0.3", "Authorization": "Bearer " + key})
+        try:
+            with urllib.request.urlopen(req, timeout=600) as r:
+                data = json.load(r)
+        except urllib.error.HTTPError as e:
+            return "ISCI HATASI gemini %s: %s" % (e.code, e.read()[:300].decode("utf-8", "replace"))
+        u = data.get("usage") or {}
+        s = STATS.setdefault("gemini-medya", {"istek": 0, "girdi_token": 0, "cikti_token": 0})
+        s["istek"] += 1
+        s["girdi_token"] += u.get("prompt_tokens", 0)
+        s["cikti_token"] += u.get("completion_tokens", 0)
+        text = (data["choices"][0]["message"].get("content") or "").strip()
+        return "[isci: gemini-medya/%s, %s %.1f MB]\n%s" % (model, tur, boyut / 1048576, text)
+    except Exception as e:
+        return "ISCI HATASI: %s" % e
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 TOOLS = [
     {"name": "dosya_oku_ozetle",
      "description": "Buyuk dosyalari (toplam ~1500 tokendan fazla: uzun senaryo, log, cok dosya) ucuz modele "
@@ -136,6 +222,19 @@ TOOLS = [
          "gorev": {"type": "string", "description": "Ne yazilacak, kurallar, uzunluk"},
          "baglam": {"type": "string", "description": "Istege bagli ek bilgi"}},
          "required": ["gorev"]}},
+    {"name": "medya_analiz",
+     "description": "Video veya ses dosyasini Gemini'ye izletir/dinletir ve soruyu zaman damgali cevaplar "
+                    "(kurgu: hangi saniyede ne oluyor, konusma dokumu, ses sorunu, sahne listesi, kesme noktasi). "
+                    "SADECE Gemini kullanir. Buyuk dosyayi otomatik kucultur; cok uzunsa baslangic/bitis ile parcala. "
+                    "Transkript icin acik sor: 'soylenen her kelimeyi oldugu gibi yaz, her cumleye mm:ss koy'; "
+                    "ozel isimleri (Tevfik, Kaan, Elif) soruda ver.",
+     "inputSchema": {"type": "object", "properties": {
+         "dosya": {"type": "string", "description": "Video/ses dosyasinin yolu"},
+         "soru": {"type": "string", "description": "Ne ogrenmek istiyorsun"},
+         "baslangic": {"type": "number", "description": "Istege bagli, saniye"},
+         "bitis": {"type": "number", "description": "Istege bagli, saniye"},
+         "tur": {"type": "string", "enum": ["video", "ses"], "description": "Uzantidan anlasilmazsa"}},
+         "required": ["dosya", "soru"]}},
     {"name": "isci_durum",
      "description": "Hangi saglayicilar aktif, bu oturumda kac istek ve token harcandi.",
      "inputSchema": {"type": "object", "properties": {}}},
@@ -151,6 +250,8 @@ def call_tool(name, args):
         return ask("SORU: %s\n\nDOSYALAR:\n%s" % (args.get("soru", ""), content))
     if name == "taslak_yaz":
         return ask("GOREV: %s\n\nBAGLAM:\n%s" % (args.get("gorev", ""), args.get("baglam", "")), 3000, SYSTEM_TASLAK)
+    if name == "medya_analiz":
+        return medya_analiz(args)
     if name == "isci_durum":
         return json.dumps({"sira": [a for a, *_ in aktif()], "kullanim": STATS}, ensure_ascii=False)
     raise ValueError("bilinmeyen arac: " + name)
@@ -177,7 +278,7 @@ for line in sys.stdin:
     if meth == "initialize":
         reply(i, {"protocolVersion": m.get("params", {}).get("protocolVersion", "2025-06-18"),
                   "capabilities": {"tools": {}},
-                  "serverInfo": {"name": "ucuz-isci", "version": "0.2.0"}})
+                  "serverInfo": {"name": "ucuz-isci", "version": "0.3.0"}})
     elif meth == "tools/list":
         reply(i, {"tools": TOOLS})
     elif meth == "tools/call":

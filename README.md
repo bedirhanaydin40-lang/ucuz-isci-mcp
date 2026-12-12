@@ -38,3 +38,9 @@ Denendi, sıradan çıkarıldı (kod duruyor, `ISCI_SIRA` ile eklenebilir):
 - Bulut oturumu: `ISCI_BULUT=1 CLOUDFLARE_ACCOUNT_ID=... bash install.sh` (anahtarlar ortamda kayıtlı, proxy ekler)
 
 Not: Gemini sıranın sonunda tutulur; kotası ses ve video işleri için ayrılmıştır.
+
+## medya_analiz (v0.3)
+Video/ses dosyasını **sadece Gemini**'ye izletir/dinletir, zaman damgalı cevap verir (kurgu: sahne dökümü, transkript, kesme noktası, ses sorunu).
+- Büyük dosyalar ffmpeg ile küçültülür (360p, 2 fps, mono ses); `baslangic`/`bitis` (saniye) ile aralık kesilir.
+- ffmpeg gerekir. Model: `GEMINI_MEDYA_MODEL` (varsayılan gemini-3.5-flash-lite).
+- Test: 42,8 MB 1080p video → 0,5 MB, süre ve içerik doğru; ses transkripti zaman damgalı.
