@@ -30,7 +30,7 @@ SAGLAYICILAR = {
     "gemini":     ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite", "GEMINI_API_KEY"),
     "mistral":    ("https://api.mistral.ai/v1", "mistral-small-latest", "MISTRAL_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "openrouter/free", "OPENROUTER_API_KEY"),
-    "nvidia":     ("https://integrate.api.nvidia.com/v1", "nvidia/nemotron-3-super-120b-a12b", "NVIDIA_API_KEY"),
+    "nvidia":     ("https://integrate.api.nvidia.com/v1", "nvidia/nemotron-3-ultra-550b-a55b", "NVIDIA_API_KEY"),
     "cloudflare": ("https://api.cloudflare.com/client/v4/accounts/%s/ai/v1" % CF_ACC,
                    "@cf/openai/gpt-oss-120b", "CLOUDFLARE_API_KEY"),
     "ollama":     ("http://localhost:11434/v1", "qwen3:8b", "OLLAMA_ON"),
