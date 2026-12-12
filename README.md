@@ -12,6 +12,7 @@ Tek dosya, bağımlılık yok (Python 3).
 | # | Sağlayıcı | Bedava kota | Anahtar değişkeni |
 |---|---|---|---|
 | 1 | Cerebras | ~1M token/gün (bazı kaynaklar: kart isteyen deneme) | CEREBRAS_API_KEY |
+| 1b | Z.ai GLM-4.7-Flash | tamamen $0, 200K bağlam, aynı anda 1 istek | ZAI_API_KEY |
 | 2 | Groq | 1.000 istek/gün, ~200K token/gün (gpt-oss-120b) | GROQ_API_KEY |
 | 3 | Google Gemini | model başına; flash-lite en cömert | GEMINI_API_KEY |
 | 4 | ~~Mistral~~ | ücretsiz API kapalı (402, abonelik istiyor) — sıradan çıkarıldı | MISTRAL_API_KEY |

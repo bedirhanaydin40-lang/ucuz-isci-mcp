@@ -7,7 +7,7 @@ Saglayicilar sirayla denenir; anahtari olmayan atlanir, kota dolan (429) ya da h
 saglayicidan sonrakine gecilir. Sira ISCI_SIRA ile degistirilebilir.
 
 Anahtarlar (hangisi varsa o kullanilir):
-  CEREBRAS_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY,
+  CEREBRAS_API_KEY, ZAI_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY,
   OPENROUTER_API_KEY, NVIDIA_API_KEY, CLOUDFLARE_API_KEY (+ CLOUDFLARE_ACCOUNT_ID)
   Yerel Ollama icin: OLLAMA_ON=1
 Model degistirmek: <SAGLAYICI>_MODEL (or. GROQ_MODEL=llama-3.3-70b-versatile)
@@ -26,6 +26,7 @@ CF_ACC = E("CLOUDFLARE_ACCOUNT_ID", "")
 # ad: (base_url, varsayilan_model, anahtar_degiskeni)
 SAGLAYICILAR = {
     "cerebras":   ("https://api.cerebras.ai/v1", "gpt-oss-120b", "CEREBRAS_API_KEY"),
+    "zai":        ("https://api.z.ai/api/paas/v4", "glm-4.7-flash", "ZAI_API_KEY"),
     "groq":       ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "GROQ_API_KEY"),
     "gemini":     ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite", "GEMINI_API_KEY"),
     "mistral":    ("https://api.mistral.ai/v1", "mistral-small-latest", "MISTRAL_API_KEY"),
@@ -35,7 +36,7 @@ SAGLAYICILAR = {
                    "@cf/openai/gpt-oss-120b", "CLOUDFLARE_API_KEY"),
     "ollama":     ("http://localhost:11434/v1", "qwen3:8b", "OLLAMA_ON"),
 }
-SIRA = [s.strip() for s in E("ISCI_SIRA", "cerebras,groq,gemini,openrouter,nvidia,cloudflare,ollama").split(",") if s.strip()]
+SIRA = [s.strip() for s in E("ISCI_SIRA", "cerebras,zai,groq,gemini,openrouter,nvidia,cloudflare,ollama").split(",") if s.strip()]
 MAX_CHARS = int(E("ISCI_MAX_CHARS", "400000"))
 MIN_CHARS = int(E("ISCI_MIN_KARAKTER", "6000"))
 STATS = {}
