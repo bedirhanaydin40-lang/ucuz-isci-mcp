@@ -36,3 +36,5 @@ Denendi, sıradan çıkarıldı (kod duruyor, `ISCI_SIRA` ile eklenebilir):
 ## Hızlı kurulum
 - Laptop: anahtarları ortam değişkeni yap, `CLOUDFLARE_ACCOUNT_ID` da ekle, sonra `bash install.sh`
 - Bulut oturumu: `ISCI_BULUT=1 CLOUDFLARE_ACCOUNT_ID=... bash install.sh` (anahtarlar ortamda kayıtlı, proxy ekler)
+
+Not: Gemini sıranın sonunda tutulur; kotası ses ve video işleri için ayrılmıştır.
