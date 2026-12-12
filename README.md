@@ -32,3 +32,7 @@ claude mcp add ucuz-isci -e GROQ_API_KEY=... -e GEMINI_API_KEY=... -- python3 /y
 Denendi, sıradan çıkarıldı (kod duruyor, `ISCI_SIRA` ile eklenebilir):
 - Mistral: 402, ücretsiz API kapalı.
 - SambaNova: 402 "payment method required"; GLM-5.3 503 aşırı yoğun. Ayrıca ticari kullanım yasak.
+
+## Hızlı kurulum
+- Laptop: anahtarları ortam değişkeni yap, `CLOUDFLARE_ACCOUNT_ID` da ekle, sonra `bash install.sh`
+- Bulut oturumu: `ISCI_BULUT=1 CLOUDFLARE_ACCOUNT_ID=... bash install.sh` (anahtarlar ortamda kayıtlı, proxy ekler)
