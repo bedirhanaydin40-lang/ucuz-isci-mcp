@@ -35,7 +35,7 @@ SAGLAYICILAR = {
                    "@cf/openai/gpt-oss-120b", "CLOUDFLARE_API_KEY"),
     "ollama":     ("http://localhost:11434/v1", "qwen3:8b", "OLLAMA_ON"),
 }
-SIRA = [s.strip() for s in E("ISCI_SIRA", "cerebras,groq,gemini,mistral,openrouter,nvidia,cloudflare,ollama").split(",") if s.strip()]
+SIRA = [s.strip() for s in E("ISCI_SIRA", "cerebras,groq,gemini,openrouter,nvidia,cloudflare,ollama").split(",") if s.strip()]
 MAX_CHARS = int(E("ISCI_MAX_CHARS", "400000"))
 MIN_CHARS = int(E("ISCI_MIN_KARAKTER", "6000"))
 STATS = {}

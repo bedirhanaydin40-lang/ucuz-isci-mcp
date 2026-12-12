@@ -14,7 +14,7 @@ Tek dosya, bağımlılık yok (Python 3).
 | 1 | Cerebras | ~1M token/gün (bazı kaynaklar: kart isteyen deneme) | CEREBRAS_API_KEY |
 | 2 | Groq | 1.000 istek/gün, ~200K token/gün (gpt-oss-120b) | GROQ_API_KEY |
 | 3 | Google Gemini | model başına; flash-lite en cömert | GEMINI_API_KEY |
-| 4 | Mistral | "Experiment" ~1B token/ay (koşullu) | MISTRAL_API_KEY |
+| 4 | ~~Mistral~~ | ücretsiz API kapalı (402, abonelik istiyor) — sıradan çıkarıldı | MISTRAL_API_KEY |
 | 5 | OpenRouter `:free` | 50 istek/gün (10$ yüklersen 1.000) | OPENROUTER_API_KEY |
 | 6 | NVIDIA NIM | ~1.000 istek/gün | NVIDIA_API_KEY |
 | 7 | Cloudflare Workers AI | 10.000 neuron/gün | CLOUDFLARE_API_KEY + CLOUDFLARE_ACCOUNT_ID |
