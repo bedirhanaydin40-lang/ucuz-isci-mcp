@@ -8,7 +8,7 @@ saglayicidan sonrakine gecilir. Sira ISCI_SIRA ile degistirilebilir.
 
 Anahtarlar (hangisi varsa o kullanilir):
   CEREBRAS_API_KEY, ZAI_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY,
-  OPENROUTER_API_KEY, NVIDIA_API_KEY, CLOUDFLARE_API_KEY (+ CLOUDFLARE_ACCOUNT_ID)
+  OPENROUTER_API_KEY, NVIDIA_API_KEY, SAMBANOVA_API_KEY (ticari kullanim yasak), CLOUDFLARE_API_KEY (+ CLOUDFLARE_ACCOUNT_ID)
   Yerel Ollama icin: OLLAMA_ON=1
 Model degistirmek: <SAGLAYICI>_MODEL (or. GROQ_MODEL=llama-3.3-70b-versatile)
 
@@ -34,6 +34,7 @@ SAGLAYICILAR = {
     "nvidia":     ("https://integrate.api.nvidia.com/v1", "nvidia/nemotron-3-ultra-550b-a55b", "NVIDIA_API_KEY"),
     "cloudflare": ("https://api.cloudflare.com/client/v4/accounts/%s/ai/v1" % CF_ACC,
                    "@cf/openai/gpt-oss-120b", "CLOUDFLARE_API_KEY"),
+    "sambanova":  ("https://api.sambanova.ai/v1", "gpt-oss-120b", "SAMBANOVA_API_KEY"),
     "ollama":     ("http://localhost:11434/v1", "qwen3:8b", "OLLAMA_ON"),
 }
 SIRA = [s.strip() for s in E("ISCI_SIRA", "cerebras,zai,groq,gemini,openrouter,nvidia,cloudflare,ollama").split(",") if s.strip()]

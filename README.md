@@ -28,3 +28,7 @@ Not: bedava katmanların çoğu (Gemini dahil) istemleri eğitimde kullanabilir;
 ```
 claude mcp add ucuz-isci -e GROQ_API_KEY=... -e GEMINI_API_KEY=... -- python3 /yol/ucuz_isci_mcp.py
 ```
+
+Denendi, sıradan çıkarıldı (kod duruyor, `ISCI_SIRA` ile eklenebilir):
+- Mistral: 402, ücretsiz API kapalı.
+- SambaNova: 402 "payment method required"; GLM-5.3 503 aşırı yoğun. Ayrıca ticari kullanım yasak.
