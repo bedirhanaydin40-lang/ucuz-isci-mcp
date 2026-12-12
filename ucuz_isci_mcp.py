@@ -63,7 +63,7 @@ def tek_istek(base, model, key, system, prompt, max_tokens):
     body = json.dumps({"model": model, "max_tokens": max_tokens,
                        "messages": [{"role": "system", "content": system},
                                     {"role": "user", "content": prompt}]}).encode()
-    h = {"Content-Type": "application/json"}
+    h = {"Content-Type": "application/json", "User-Agent": "ucuz-isci-mcp/0.2"}
     if key:
         h["Authorization"] = "Bearer " + key
     req = urllib.request.Request(base + "/chat/completions", data=body, method="POST", headers=h)
